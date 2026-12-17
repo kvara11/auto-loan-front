@@ -20,7 +20,7 @@ export function PeriodSwitcher({ query, onChange }: { query: DashboardQuery; onC
       <Tabs value={query.period} onValueChange={pick} className="hidden md:flex">
         <TabsList className="h-10 bg-muted" aria-label="პერიოდი">
           {PERIODS.map((p) => (
-            <TabsTrigger key={p.key} value={p.key} className="h-[34px] px-3 text-[13px] font-semibold">{p.label}</TabsTrigger>
+            <TabsTrigger key={p.key} value={p.key} className="h-[34px] px-3 text-[13px] font-semibold data-active:bg-accent data-active:text-accent-foreground dark:data-active:border-transparent dark:data-active:bg-accent dark:data-active:text-accent-foreground">{p.label}</TabsTrigger>
           ))}
         </TabsList>
       </Tabs>

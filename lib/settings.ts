@@ -15,7 +15,6 @@ export type ProfileInfo = {
 // UI preferences; the backend returns them typed, with defaults for unset keys.
 export type Preferences = {
   theme: SettingsTheme
-  sidebar_collapsed: boolean
   alert_sound: boolean
 }
 

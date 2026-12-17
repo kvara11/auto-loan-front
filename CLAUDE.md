@@ -58,7 +58,7 @@ User-facing text is in Georgian. Write new labels, messages and zod validation e
 
 ### System settings (`components/system-settings/`, `/dashboard/system-settings`, T-404)
 
-- Backend module `system_settings` ("პარამეტრები", icon `sliders-horizontal` → `SlidersHorizontal` in `iconMap`) under "ადმინისტრაცია", for super-admin and administrator (`settings.manage`). One card, **Max LTV** (1–100 %, default 80 until saved): `GET /api/admin/global-settings` → `settings.max_ltv`, `POST` with `{settings: {max_ltv}}` (`lib/system-settings.ts`); the save button is disabled until the value differs; backend 424 messages show in a banner. The change appears in the change log.
+- Backend module `system_settings` ("სისტემური ცვლადები"; not "პარამეტრები", that is the user's own settings page, icon `sliders-horizontal` → `SlidersHorizontal` in `iconMap`) under "ადმინისტრაცია", for super-admin and administrator (`settings.manage`). One card, **Max LTV** (1–100 %, default 80 until saved): `GET /api/admin/global-settings` → `settings.max_ltv`, `POST` with `{settings: {max_ltv}}` (`lib/system-settings.ts`); the save button is disabled until the value differs; backend 424 messages show in a banner. The change appears in the change log.
 
 ### "მალე" markers on the application page
 
@@ -79,12 +79,11 @@ User-facing text is in Georgian. Write new labels, messages and zod validation e
 
 - The settings page (`components/settings/settings-page.tsx`) loads `GET /api/settings` once (`{ profile, preferences }`, see `lib/settings.ts`) and renders three independent sections, each in `SettingsSection` (a `Card` with title, description and a footer button). One column (max `3xl`) below `xl`; from `xl` a two-column grid: personal information on the left, interface preferences and security stacked on the right:
   - **პირადი ინფორმაცია** (`profile-section.tsx`): on top `AvatarField` (`avatar-field.tsx`, T-207): pick → `resizeAvatar()` (`lib/avatar.ts`) crops a centered square and scales to 256 px in the browser (WEBP, JPEG fallback; the server has no image library) → preview with "ავატარის შენახვა" / "გაუქმება" → `POST /api/settings/avatar` (multipart); "წაშლა" → `DELETE`. Saved at once (independent of the name form) and written into the cached auth user, so the top bar updates. Then react-hook-form + zod; only first/last name are editable, username and email are read-only. Its own "შენახვა" is disabled until `formState.isDirty`; it calls `PUT /api/settings/profile`, resets the form to the saved values and updates the cached auth user's names.
-  - **ინტერფეისის პარამეტრები** (`preferences-section.tsx`): theme, "ხმოვანი სიგნალი" (`alert_sound`; also written into the cached auth user's `settings`, which the bell reads), compact sidebar; its own "შენახვა", disabled until something differs from the last saved values. `PUT /api/settings/preferences` with `{ preferences }`; theme and sidebar are applied only after the save.
+  - **ინტერფეისის პარამეტრები** (`preferences-section.tsx`): theme, "ხმოვანი სიგნალი" (`alert_sound`; also written into the cached auth user's `settings`, which the bell reads); its own "შენახვა", disabled until something differs from the last saved values. `PUT /api/settings/preferences` with `{ preferences }`; the theme is applied only after the save. The compact-sidebar preference was removed (frontend and backend); the sidebar's own "ჩაკეცვა" button still works but is not saved.
   - **უსაფრთხოება** (`security-section.tsx`): the change-password dialog (its own `<form>`).
 - Preferences arrive typed (`theme`, booleans) with defaults, so the frontend doesn't normalize them. Never send profile fields to the preferences endpoint: the backend rejects unknown keys with 424.
-- After a preferences save, the theme and sidebar values are also written to `localStorage` (`lib/ui-preferences.ts`). The rest of the app reads only `localStorage`.
+- After a preferences save, the theme is also written to `localStorage` (`lib/ui-preferences.ts`). The rest of the app reads only `localStorage`.
   - `ThemeSync` in the root layout reads the theme and toggles the `dark` class on `<html>` in an effect. There is no script that runs before first paint, so dark-mode users see a light flash on load.
-  - The shell reads the sidebar value through its own copy of `getStoredSidebarCollapsed` in `dashboard-shell-state.tsx`.
 - The change-password dialog posts `{ current_password, password, password_confirmation }` to `/api/auth/change-password`. On success the backend signs out every other session of the user, and the section shows the success message.
 
 ### Users admin (`components/users/`)

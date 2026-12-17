@@ -1,9 +1,8 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { PanelLeft, Save, Volume2 } from "lucide-react"
+import { Save, Volume2 } from "lucide-react"
 
-import { useDashboardShellState } from "@/components/dashboard/dashboard-shell-state"
 import { FormNotice, SettingsSection } from "@/components/settings/settings-section"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -11,12 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { getAuthUser, saveAuthUser } from "@/lib/auth-storage"
 import { getApiErrorMessage } from "@/lib/axios"
 import { updatePreferences, type Preferences } from "@/lib/settings"
-import { applyTheme, setStoredSidebarCollapsed, setStoredTheme } from "@/lib/ui-preferences"
+import { applyTheme, setStoredTheme } from "@/lib/ui-preferences"
 
-const EDITABLE_KEYS = ["theme", "sidebar_collapsed", "alert_sound"] as const
+const EDITABLE_KEYS = ["theme", "alert_sound"] as const
 
 export function PreferencesSection({ preferences }: { preferences: Preferences }) {
-  const shell = useDashboardShellState()
   const [saved, setSaved] = useState(preferences)
   const [draft, setDraft] = useState(preferences)
   const [saving, setSaving] = useState(false)
@@ -32,21 +30,19 @@ export function PreferencesSection({ preferences }: { preferences: Preferences }
     setSaving(true)
     setNotice(undefined)
     try {
-      const { theme, sidebar_collapsed, alert_sound } = draft
-      const response = await updatePreferences({ theme, sidebar_collapsed, alert_sound })
+      const { theme, alert_sound } = draft
+      const response = await updatePreferences({ theme, alert_sound })
       const next = response.preferences ?? draft
 
       setSaved(next)
       setDraft(next)
-      // Theme and sidebar take effect only once they are saved.
+      // The theme takes effect only once it is saved.
       applyTheme(next.theme)
       setStoredTheme(next.theme)
-      setStoredSidebarCollapsed(next.sidebar_collapsed)
-      shell?.setCollapsed(next.sidebar_collapsed)
       // The bell reads the sound setting from the cached user.
       const user = getAuthUser()
       if (user) {
-        saveAuthUser({ ...user, settings: { sidebar_collapsed: next.sidebar_collapsed ? 1 : 0, alert_sound: next.alert_sound ? 1 : 0 } })
+        saveAuthUser({ ...user, settings: { alert_sound: next.alert_sound ? 1 : 0 } })
       }
       setNotice({ tone: "success", text: response.message || "პარამეტრები შენახულია." })
     } catch (error) {
@@ -59,7 +55,7 @@ export function PreferencesSection({ preferences }: { preferences: Preferences }
   return (
     <SettingsSection
       title="ინტერფეისის პარამეტრები"
-      description="თემა, ხმოვანი სიგნალი და გვერდითი მენიუს ხედი."
+      description="თემა და ხმოვანი სიგნალი."
       footer={
         <Button type="button" className="h-10" disabled={!isDirty || saving} onClick={handleSave}>
           <Save className="size-4" />
@@ -86,13 +82,6 @@ export function PreferencesSection({ preferences }: { preferences: Preferences }
         description="ხმა ახალი შეტყობინების მოსვლისას"
         active={draft.alert_sound}
         onToggle={() => update("alert_sound", !draft.alert_sound)}
-      />
-      <ToggleRow
-        icon={<PanelLeft className="text-muted-foreground size-4" />}
-        title="კომპაქტური მენიუ"
-        description="გვერდითი მენიუ ჩაკეცილი სახით"
-        active={draft.sidebar_collapsed}
-        onToggle={() => update("sidebar_collapsed", !draft.sidebar_collapsed)}
       />
 
       {notice ? <FormNotice tone={notice.tone}>{notice.text}</FormNotice> : null}

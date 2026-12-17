@@ -34,7 +34,7 @@ export type AuthUser = {
     permissions: string[]
     modules: AppModule[]
     // From the backend's preferences; alert_sound (T-507) plays the notification sound (1 = on).
-    settings?: { sidebar_collapsed: number; alert_sound: number }
+    settings?: { alert_sound: number }
 }
 
 export function saveAuthUser(user: AuthUser) {

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 
 import { DashboardHeader, type Breadcrumb } from "@/components/dashboard/dashboard-header"
-import { DashboardShellStateProvider, getStoredSidebarCollapsed } from "@/components/dashboard/dashboard-shell-state"
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { api } from "@/lib/axios"
@@ -18,7 +17,7 @@ type DashboardShellProps = {
 }
 
 export function DashboardShell({ title, breadcrumb, children }: DashboardShellProps) {
-    const [collapsed, setCollapsed] = useState(() => getStoredSidebarCollapsed() ?? false)
+    const [collapsed, setCollapsed] = useState(false)
     const [mobileOpen, setMobileOpen] = useState(false)
     const authUser = useAuthUser()
     const [fallbackModules, setFallbackModules] = useState<AppModule[]>([])
@@ -52,39 +51,37 @@ export function DashboardShell({ title, breadcrumb, children }: DashboardShellPr
     }, [authUser])
 
     return (
-        <DashboardShellStateProvider value={{ collapsed, setCollapsed }}>
-            <div className="min-h-screen bg-background">
-                <div className="flex min-h-screen">
-                    <div className="sticky top-0 hidden h-screen lg:block">
+        <div className="min-h-screen bg-background">
+            <div className="flex min-h-screen">
+                <div className="sticky top-0 hidden h-screen lg:block">
+                    <DashboardSidebar
+                        modules={modules}
+                        collapsed={collapsed}
+                        onToggle={() => setCollapsed((value) => !value)}
+                    />
+                </div>
+
+                <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                    <SheetContent side="left" className="w-[260px] border-0 bg-sidebar p-0 lg:hidden">
+                        <SheetTitle className="sr-only">ნავიგაცია</SheetTitle>
                         <DashboardSidebar
                             modules={modules}
-                            collapsed={collapsed}
-                            onToggle={() => setCollapsed((value) => !value)}
+                            collapsed={false}
+                            hideToggle
+                            className="w-full border-r-0"
+                            onToggle={() => undefined}
+                            onNavigate={() => setMobileOpen(false)}
                         />
-                    </div>
+                    </SheetContent>
+                </Sheet>
 
-                    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                        <SheetContent side="left" className="w-[260px] border-0 bg-sidebar p-0 lg:hidden">
-                            <SheetTitle className="sr-only">ნავიგაცია</SheetTitle>
-                            <DashboardSidebar
-                                modules={modules}
-                                collapsed={false}
-                                hideToggle
-                                className="w-full border-r-0"
-                                onToggle={() => undefined}
-                                onNavigate={() => setMobileOpen(false)}
-                            />
-                        </SheetContent>
-                    </Sheet>
-
-                    <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-                        <DashboardHeader title={title} breadcrumb={breadcrumb} onOpenMobileMenu={() => setMobileOpen(true)} />
-                        <main className="flex-1 p-4 sm:p-6 lg:p-7">
-                            <div className="mx-auto w-full">{children}</div>
-                        </main>
-                    </div>
+                <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+                    <DashboardHeader title={title} breadcrumb={breadcrumb} onOpenMobileMenu={() => setMobileOpen(true)} />
+                    <main className="flex-1 p-4 sm:p-6 lg:p-7">
+                        <div className="mx-auto w-full">{children}</div>
+                    </main>
                 </div>
             </div>
-        </DashboardShellStateProvider>
+        </div>
     )
 }

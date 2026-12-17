@@ -53,9 +53,9 @@ Files: `components/dashboard/*`, `app/not-found.tsx`.
 3. **Module with a route and children.** It renders as a single link, and its children are not shown. This is current behavior; confirm with the backend whether that's intended.
 4. **Unknown icon.** An `icon` value missing from `iconMap` renders the `Circle` icon.
 5. **No route.** A module with no route and no children links to `/dashboard`.
-6. **Collapse toggle.** "ჩაკეცვა" at the bottom narrows the sidebar from 252px to 76px; labels hide and each icon gets a tooltip. The state should persist across navigation.
-   **Known issue:** the toggle isn't saved, and each page mounts a new shell, so navigating expands the sidebar again.
-7. **Reload while collapsed.** With `localStorage["auto-loan.sidebar-collapsed"] = "true"`, the sidebar should load collapsed with no warnings.
+6. **Collapse toggle.** "ჩაკეცვა" at the bottom narrows the sidebar from 252px to 76px; labels hide and each icon gets a tooltip.
+   **Known issue:** the toggle isn't saved (the "compact menu" setting was removed from the settings page), and each page mounts a new shell, so navigating expands the sidebar again.
+7. **No stored collapsed state.** A leftover `localStorage["auto-loan.sidebar-collapsed"]` is ignored: the sidebar always loads expanded.
    **Known issue:** the server renders it expanded, so React logs a hydration mismatch and the width snaps.
 8. **Collapsed with nested modules.** The icons are centered.
 9. **Mobile navigation.** Below `lg`, the hamburger opens a left `Sheet` with the full sidebar, and tapping a link closes it.
@@ -109,7 +109,7 @@ Files: `components/settings/settings-page.tsx`, `profile-section.tsx`, `preferen
 
 ### Load
 
-1. **Load.** `GET /api/settings` → `data.profile` (`first_name`, `last_name`, `username`, `email`) and `data.preferences` (`theme`, `sidebar_collapsed`, `alert_sound`, already typed with defaults). A spinner shows while loading.
+1. **Load.** `GET /api/settings` → `data.profile` (`first_name`, `last_name`, `username`, `email`) and `data.preferences` (`theme`, `alert_sound`, already typed with defaults). A spinner shows while loading.
 2. **Load fails.** An error banner is shown and no section is rendered, so nothing can be saved over the backend values.
 3. **Three sections, top to bottom:** "პირადი ინფორმაცია", "ინტერფეისის პარამეტრები", "უსაფრთხოება". On mobile they stack at full width.
 
@@ -127,7 +127,7 @@ Files: `components/settings/settings-page.tsx`, `profile-section.tsx`, `preferen
 ### Interface preferences (own save button)
 
 9. **Button disabled until a change.** Changing the theme or a toggle enables "შენახვა"; switching back disables it.
-10. **Applied on save only.** Theme and compact sidebar take effect after saving (`PUT /api/settings/preferences` with `{ preferences: { theme, sidebar_collapsed, alert_sound } }`), not while editing. The values are also written to `localStorage`, so other open tabs switch through the `storage` event.
+10. **Applied on save only.** The theme takes effect after saving (`PUT /api/settings/preferences` with `{ preferences: { theme, alert_sound } }`), not while editing. The theme is also written to `localStorage`, so other open tabs switch through the `storage` event.
 11. **Saved values on reload.** The page loads with the saved theme and toggles.
     **Known issue:** a saved dark theme still flashes light briefly, because `ThemeSync` runs in an effect after first paint.
 12. **Independent saves.** Saving one section doesn't send or reset the other section's unsaved changes.
@@ -378,7 +378,7 @@ File: `app/api/stats/vehicle-options/route.ts`.
 
 ## 10. Max LTV, management role and "მალე" markers (T-404, demo MVP)
 
-1. **Max LTV page.** Administrator and super-admin see "ადმინისტრაცია → პარამეტრები". The field shows 80 until saved; 0, 101 and letters are rejected with a Georgian message; saving 60 shows the success message and the change log has "max_ltv".
+1. **Max LTV page.** Administrator and super-admin see "ადმინისტრაცია → სისტემური ცვლადები". The field shows 80 until saved; 0, 101 and letters are rejected with a Georgian message; saving 60 shows the success message and the change log has "max_ltv".
 2. **Officer can't set Max LTV.** The application form shows Max LTV as a read-only box with the administrator's value; nothing named `max_ltv` is in the POST/PUT body.
 3. **Server LTV.** Requested 15000 and market value 16000 → after saving, the detail page and the list show 93.75% with the warning "LTV (93.75%) აღემატება დაშვებულ ზღვარს (80%)."; saving and submitting are not blocked. Changing Max LTV later changes the stored limit at the next save or submit.
 4. **Management.** `management` sees dashboard, applications and clients only; the dashboard is the manager view; an application opens without any action buttons, comment form or edit button.

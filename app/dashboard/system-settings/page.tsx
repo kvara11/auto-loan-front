@@ -3,7 +3,7 @@ import { SystemSettingsPage } from "@/components/system-settings/system-settings
 
 export default function SystemSettingsRoute() {
   return (
-    <DashboardShell title="პარამეტრები">
+    <DashboardShell title="სისტემური ცვლადები">
       <SystemSettingsPage />
     </DashboardShell>
   )
