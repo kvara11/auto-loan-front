@@ -19,6 +19,7 @@ import {
   LayoutDashboard,
   Settings,
   Shield,
+  SlidersHorizontal,
   Users,
 } from "lucide-react"
 
@@ -42,6 +43,7 @@ const iconMap: Record<string, LucideIcon> = {
   history: History,
   contact: Contact,
   "message-square": MessageSquare,
+  "sliders-horizontal": SlidersHorizontal,
 }
 
 // "/dashboard" only matches itself; other routes also match their sub-pages.

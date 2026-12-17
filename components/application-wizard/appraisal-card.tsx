@@ -16,13 +16,17 @@ export function AppraisalCard(props: CardProps) {
   const over = ltv !== null && maxLtv !== null && ltv > maxLtv
 
   return (
-    <WizardSection title="შეფასება" description="საბაზრო ღირებულება და LTV (საორიენტაციო).">
+    <WizardSection title="შეფასება" description="საბაზრო ღირებულება და LTV. საბოლოო LTV შენახვისას სერვერზე ითვლება.">
       <FormInput {...props} name="market_value" label="საბაზრო ღირებულება (GEL)" number="decimal" placeholder="0.00" required />
       <FormInput {...props} name="comparable_count" label="ანალოგების რაოდენობა" number="integer" />
-      <FormInput {...props} name="max_ltv" label="მაქს. LTV %" number="decimal" />
+      <Field id="max_ltv" label="მაქს. LTV % (ადმინისტრატორის პარამეტრი)">
+        <div className="flex h-10 items-center rounded-lg border bg-muted px-3 text-sm font-semibold tabular-nums" aria-readonly="true">
+          {maxLtv === null ? "—" : `${maxLtv}%`}
+        </div>
+      </Field>
       <Field id="ltv" label="LTV">
         <div className={cn("flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold tabular-nums", over ? "border-destructive/40 bg-destructive/10 text-destructive" : "bg-muted")}>
-          {ltv === null ? "—" : `${ltv.toFixed(1)}%`}
+          {ltv === null ? "—" : `${ltv.toFixed(2)}%`}
           {over ? <AlertCircle className="size-4" /> : null}
         </div>
       </Field>

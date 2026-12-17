@@ -16,6 +16,7 @@ export const API_ROUTES = {
         branches: "/api/admin/branches",
         branch: (branchId: string) => `/api/admin/branches/${branchId}`,
         auditEvents: "/api/admin/audit-events",
+        globalSettings: "/api/admin/global-settings",
     },
     dashboard: {
         overview: "/api/dashboard/overview",

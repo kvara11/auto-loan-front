@@ -22,6 +22,8 @@ export type Preferences = {
 export type SettingsData = {
   profile: ProfileInfo
   preferences: Preferences
+  // Read-only limits set by an administrator (Max LTV, %).
+  limits: { max_ltv: number }
 }
 
 export async function fetchSettings() {

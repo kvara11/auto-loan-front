@@ -320,7 +320,7 @@ Files: `income-card.tsx`, `income-panels.tsx`, `lease-items.tsx`, `loan-card.tsx
 
 10. **Income type.** დასაქმებული / მეწარმე / იჯარა switch their panels; lease rows can be added (max 20) and removed; "დამატებითი შემოსავალი" shows its fields; the debtor-registry check is "მალე". There is no currency choice anywhere: every amount is in GEL (labels say "(GEL)"; the backend rejects any other currency with 424).
 11. **Vehicle.** Makes, models, fuels and transmissions load from the vehicle-options proxy; the model select is disabled until a make is chosen and lists only that make's models; changing the make clears the model.
-12. **Display values.** Down-payment share "x.x% წილი"; LTV in the appraisal card and the summary (requested / market value); over the max LTV → red value and warning, saving is not blocked. Monthly payment is "— მალე".
+12. **Display values.** Down-payment share "x.x% წილი"; LTV in the appraisal card and the summary (requested / market value); over the max LTV → red value and warning, saving is not blocked. **Max LTV is a read-only field** (the administrator's setting, default 80); after saving, the detail page and the list show the server-computed LTV (e.g. 15000 / 16000 → 93.75%) and the warning. Monthly payment is "— მალე".
 13. **Stepper.** Step 1 shows ✓ on step 2; "← წინა ნაბიჯი" returns to step 1 with the values kept.
 
 ### Saving
@@ -375,3 +375,11 @@ File: `app/api/stats/vehicle-options/route.ts`.
     **Known issue:** users row actions are `h-7`, pagination controls are `h-9`, and some icon buttons are `h-8`.
 11. **Toast on mobile.** The success toast doesn't cover the form's sticky footer buttons.
 12. **Delete-user dialog.** The confirm button text uses `text-destructive-foreground`, which isn't defined. This only matters once delete is enabled.
+
+## 10. Max LTV, management role and "მალე" markers (T-404, demo MVP)
+
+1. **Max LTV page.** Administrator and super-admin see "ადმინისტრაცია → პარამეტრები". The field shows 80 until saved; 0, 101 and letters are rejected with a Georgian message; saving 60 shows the success message and the change log has "max_ltv".
+2. **Officer can't set Max LTV.** The application form shows Max LTV as a read-only box with the administrator's value; nothing named `max_ltv` is in the POST/PUT body.
+3. **Server LTV.** Requested 15000 and market value 16000 → after saving, the detail page and the list show 93.75% with the warning "LTV (93.75%) აღემატება დაშვებულ ზღვარს (80%)."; saving and submitting are not blocked. Changing Max LTV later changes the stored limit at the next save or submit.
+4. **Management.** `management` sees dashboard, applications and clients only; the dashboard is the manager view; an application opens without any action buttons, comment form or edit button.
+5. **"მალე".** On an application: "დოკუმენტების გენერაცია" is always disabled with the badge; "კომიტეტზე გატანა" appears (disabled) only for a user who can approve; the attachments card has a disabled "Credit Info-დან წამოღება".

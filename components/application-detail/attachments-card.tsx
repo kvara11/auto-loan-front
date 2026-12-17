@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react"
 
 import { AttachmentItem } from "@/components/application-detail/attachment-item"
 import { AttachmentUpload } from "@/components/application-detail/attachment-upload"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { FormNotice } from "@/components/settings/settings-section"
 import { deleteAttachment, fetchAttachments, type Attachment, type AttachmentList } from "@/lib/attachments"
 import { getApiErrorMessage } from "@/lib/axios"
@@ -43,9 +45,16 @@ export function AttachmentsCard({ applicationId, status, onChanged }: Attachment
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm sm:p-[22px]">
-      <h2 className="text-[17px] font-semibold">
-        დანართები <span className="text-sm font-normal text-muted-foreground tabular-nums">{items.length ? `(${items.length})` : ""}</span>
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[17px] font-semibold">
+          დანართები <span className="text-sm font-normal text-muted-foreground tabular-nums">{items.length ? `(${items.length})` : ""}</span>
+        </h2>
+        {/* Credit Info API: pending the contract (Q-39); the report is uploaded here as a PDF meanwhile. */}
+        <Button type="button" variant="outline" className="h-10" disabled title="მალე">
+          Credit Info-დან წამოღება
+          <Badge variant="info">მალე</Badge>
+        </Button>
+      </div>
 
       {data?.can_upload ? (
         <AttachmentUpload

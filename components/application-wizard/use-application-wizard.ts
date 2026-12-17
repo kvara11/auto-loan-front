@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { useClientStep } from "@/components/application-wizard/use-client-step"
@@ -9,6 +9,7 @@ import { fromApplication, toApplicationPayload } from "@/components/application-
 import { clientErrors, mapServerErrors, submitErrors } from "@/components/application-wizard/wizard-validation"
 import { fetchApplication, performAction, saveApplication } from "@/lib/applications"
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/axios"
+import { fetchSettings } from "@/lib/settings"
 
 const PERSONAL_ID = /^\d{11}$/
 
@@ -30,6 +31,18 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
   const [loading, setLoading] = useState(Boolean(applicationId))
   const [banner, setBanner] = useState<string>()
   const [saving, setSaving] = useState<"next" | "draft" | "submit" | null>(null)
+  // Max LTV is the administrator's setting: shown read-only, never sent (the server applies it).
+  const [maxLtv, setMaxLtv] = useState<string>()
+
+  useEffect(() => {
+    let active = true
+    fetchSettings().then((data) => active && setMaxLtv(String(data.limits.max_ltv))).catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const shownForm = useMemo(() => (maxLtv ? { ...form, max_ltv: maxLtv } : form), [form, maxLtv])
 
   // Edit mode: prefill from the application; only the officer's own Draft/Returned is editable.
   useEffect(() => {
@@ -150,7 +163,7 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
   })
 
   return {
-    form, errors, set, step, setStep, client, lookup, resetClient, next, saveDraft, submit,
+    form: shownForm, errors, set, step, setStep, client, lookup, resetClient, next, saveDraft, submit,
     saving, banner, loading, loadError, isEdit: Boolean(applicationId), applicationNo,
   }
 }

@@ -7,6 +7,7 @@ import { ArrowLeft, Pencil } from "lucide-react"
 import { type ApplicationAction, type ApplicationRecord } from "@/components/applications/applications-types"
 import { StatusBadge } from "@/components/applications/status-badge"
 import { ACTION_ORDER, ACTIONS } from "@/components/application-detail/action-config"
+import { SoonActions } from "@/components/application-detail/soon-actions"
 import { Button } from "@/components/ui/button"
 
 type DetailHeaderProps = {
@@ -52,6 +53,7 @@ export function DetailHeader({ app, actions, canEdit, onAction }: DetailHeaderPr
             </Button>
           )
         })}
+        <SoonActions canDecide={actions.includes("approve")} />
         <Button variant="outline" className="h-10" onClick={goBack}>
           <ArrowLeft className="size-4" />
           უკან

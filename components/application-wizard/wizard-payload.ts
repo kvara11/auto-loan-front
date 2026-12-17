@@ -9,7 +9,7 @@ import {
 
 const NUMBER_FIELDS = [
   "requested_amount", "loan_term_months", "annual_interest_rate", "commission_fee", "payment_day", "down_payment",
-  "car_year", "mileage_km", "seller_price", "market_value", "comparable_count", "max_ltv", "engine",
+  "car_year", "mileage_km", "seller_price", "market_value", "comparable_count", "engine",
 ] as const
 
 const INCOME_NUMBERS = new Set(["existing_liabilities", "work_experience_months", "monthly_income", "entrepreneur_income", "additional_income"])
@@ -40,7 +40,8 @@ export function toClientPayload(form: WizardForm) {
 // Empty values are sent as null so an edit can clear a field.
 export function toApplicationPayload(form: WizardForm) {
   const payload: Record<string, unknown> = {}
-  const skip = new Set<string>([...CLIENT_FIELDS, ...INCOME_FIELDS, "income_source_type", "lease_income_items"])
+  // max_ltv is the administrator's setting; the server computes ltv and max_ltv (T-404).
+  const skip = new Set<string>([...CLIENT_FIELDS, ...INCOME_FIELDS, "income_source_type", "lease_income_items", "max_ltv"])
 
   for (const [key, value] of Object.entries(form)) {
     if (skip.has(key)) continue

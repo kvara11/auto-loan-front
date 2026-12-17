@@ -90,7 +90,7 @@ export const DEFAULT_FORM: WizardForm = {
   has_coborrower_guarantor: false, co_borrower_name: "", co_borrower_personal_id: "", guarantor_name: "", guarantor_personal_id: "",
   car_make_id: 0, car_model_id: 0, car_year: "", engine: "", fuel_type_id: 0, transmission_id: 0, mileage_km: "",
   vin: "", plate_number: "", seller_price: "", customs_status: "", vehicle_condition: "",
-  market_value: "", comparable_count: "", max_ltv: "80", vehicle_comment: "", officer_comment: "",
+  market_value: "", comparable_count: "", max_ltv: "", vehicle_comment: "", officer_comment: "",
 }
 
 export const CLIENT_FIELDS = [
