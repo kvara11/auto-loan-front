@@ -288,6 +288,9 @@ export function UsersManagement() {
         onAvatarRemoved={(userId) =>
           setUsers((current) => current.map((user) => (user.id === userId ? { ...user, avatarUrl: null } : user)))
         }
+        onB6LinkChanged={(userId, b6Linked) =>
+          setUsers((current) => current.map((user) => (user.id === userId ? { ...user, b6Linked } : user)))
+        }
       />
 
       <DeleteUserDialog

@@ -33,6 +33,7 @@ const HISTORY_LABELS: Record<string, string> = {
   return: "დაბრუნებულია ოფიცერთან",
   approve: "დამტკიცებულია",
   reject: "უარყოფილია",
+  b6_registered: "რეგისტრირებულია B6-ში",
 }
 
 export function getHistoryLabel(action: string) {

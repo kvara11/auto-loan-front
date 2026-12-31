@@ -73,6 +73,19 @@ export function getApiErrorMessage(error: unknown) {
   return fieldMessage || body?.message;
 }
 
+// For calls that can fail outside the envelope (500, 429) or with an English 401: only the API's own
+// Georgian messages (envelope errors and 424) are shown, anything else gets `fallback`.
+export function getEnvelopeErrorMessage(error: unknown, fallback: string) {
+  if (!isAxiosError<{ success?: boolean }>(error)) return fallback
+
+  const status = error.response?.status
+  if (status === 429) return "ძალიან ბევრი მოთხოვნაა. სცადეთ ერთ წუთში."
+  if (status === 401) return fallback
+
+  const own = status === 424 || error.response?.data?.success === false
+  return (own && getApiErrorMessage(error)) || fallback
+}
+
 // Field → first message from a 424 validation response, for react-hook-form's setError.
 export function getApiFieldErrors(error: unknown): Record<string, string> {
   if (!isAxiosError<ApiErrorBody>(error) || !error.response?.data?.errors) {

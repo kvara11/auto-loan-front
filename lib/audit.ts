@@ -37,6 +37,7 @@ export const SUBJECT_TYPE_LABELS: Record<string, string> = {
   global_setting: "პარამეტრი",
   client: "კლიენტი",
   reference_data: "ცნობარი",
+  loan_product: "სესხის ტიპი",
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -62,6 +63,11 @@ const FIELD_LABELS: Record<string, string> = {
   legal_address_verified_at: "მისამართი გადამოწმდა",
   legal_address_verified_by: "გადაამოწმა",
   reason: "მიზეზი",
+  b6_id: "B6 ID",
+  b6_login: "B6 მომხმარებელი",
+  added: "დაემატა",
+  updated: "შეიცვალა",
+  deactivated: "გაითიშა",
 }
 
 const REASON_LABELS: Record<string, string> = {

@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { useClientStep } from "@/components/application-wizard/use-client-step"
+import { useLoanProducts } from "@/components/application-wizard/use-loan-products"
 import { CLIENT_FIELDS, DEFAULT_FORM, type SetField, type WizardErrors, type WizardForm } from "@/components/application-wizard/wizard-form"
 import { fromApplication, toApplicationPayload } from "@/components/application-wizard/wizard-payload"
 import { clientErrors, mapServerErrors, submitErrors } from "@/components/application-wizard/wizard-validation"
 import { fetchApplication, performAction, saveApplication } from "@/lib/applications"
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/axios"
+import { type LoanProduct } from "@/lib/loan-products"
 import { fetchSettings } from "@/lib/settings"
 
 const PERSONAL_ID = /^\d{11}$/
@@ -33,14 +35,12 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
   const [saving, setSaving] = useState<"next" | "draft" | "submit" | null>(null)
   // Max LTV is the administrator's setting: shown read-only, never sent (the server applies it).
   const [maxLtv, setMaxLtv] = useState<string>()
-
-  useEffect(() => {
-    let active = true
-    fetchSettings().then((data) => active && setMaxLtv(String(data.limits.max_ltv))).catch(() => undefined)
-    return () => {
-      active = false
-    }
-  }, [])
+  const [b6Import, setB6Import] = useState(false)
+  // Approved applications go to B6 under a product, so the loan type is needed to submit.
+  const [productRequired, setProductRequired] = useState(false)
+  // Edit mode: the saved loan type stays selectable even if it has been deactivated since.
+  const [currentProduct, setCurrentProduct] = useState<LoanProduct | null>(null)
+  const products = useLoanProducts(form.loan_product_id, currentProduct)
 
   const shownForm = useMemo(() => (maxLtv ? { ...form, max_ltv: maxLtv } : form), [form, maxLtv])
 
@@ -58,6 +58,7 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
         }
         const prefilled = fromApplication(application)
         setForm(prefilled)
+        setCurrentProduct(application.loan_product ?? null)
         setAppId(application.id)
         setApplicationNo(application.application_no)
         client.adopt(prefilled, application.client.id)
@@ -74,6 +75,7 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
   const set: SetField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
+    if (field === "personal_id") client.clearError()
 
     // Typing the 11th digit looks the client up (new applications only).
     if (field === "personal_id" && typeof value === "string" && PERSONAL_ID.test(value) && client.status === "idle") {
@@ -81,18 +83,55 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
     }
   }
 
-  const lookup = async (personalId = form.personal_id) => {
-    const found = await client.lookup(personalId)
-    if (!found) return
+  // Our registry first; then, by itself, B6: an unknown person is brought in, a known one is linked.
+  const lookup = async (personalId = form.personal_id, fromB6 = b6Import) => {
+    setBanner(undefined)
+    const result = await client.lookup(personalId)
+    if (!result) return
+    const { fields, linkable } = result
+    if (fields) {
+      setForm((current) => {
+        const merged = { ...current, ...fields }
+        client.remember(merged)
+        return merged
+      })
+    }
+    if (fromB6 && linkable) await importFromB6(personalId, fields !== null)
+  }
+
+  const importFromB6 = async (personalId = form.personal_id, existing = client.status === "existing") => {
+    const result = await client.importFromB6(personalId, existing)
+    if (!result) return
+    setErrors({})
+    setBanner(undefined)
     setForm((current) => {
-      const merged = { ...current, ...found }
-      client.remember(merged)
-      return merged
+      const registry = { ...current, ...result.fields }
+      client.remember(registry)
+      if (!result.created) return registry
+      // B6 may lack a field the officer has already typed: keep it, "შემდეგი" then saves it.
+      const filled = Object.fromEntries(Object.entries(result.fields).filter(([, value]) => value !== "" && value !== false))
+      return { ...current, ...filled }
     })
   }
 
   useEffect(() => {
-    if (prefill) void lookup(prefill)
+    let active = true
+    fetchSettings()
+      .then((data) => {
+        if (!active) return false
+        setMaxLtv(String(data.limits.max_ltv))
+        setB6Import(Boolean(data.b6?.customer_import))
+        setProductRequired(Boolean(data.b6?.application_registration))
+        return Boolean(data.b6?.customer_import)
+      })
+      .catch(() => false)
+      // After the settings: the lookup continues in B6 only when that is available.
+      .then((fromB6) => {
+        if (active && prefill) void lookup(prefill, fromB6)
+      })
+    return () => {
+      active = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, [])
 
@@ -117,6 +156,12 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
       setStep(1)
       return null
     }
+    // An unfinished lookup: POST /api/clients would return an existing client and drop what was typed.
+    if (client.status === "idle") {
+      setStep(1)
+      setBanner("ჯერ მოძებნეთ კლიენტი პირადი ნომრით („ძებნა“).")
+      return null
+    }
     return client.save(form)
   }
 
@@ -139,7 +184,7 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
   const persist = async () => {
     const clientId = await saveClientStep()
     if (!clientId) return null
-    const saved = await saveApplication(appId, { ...toApplicationPayload(form), client_id: clientId })
+    const saved = await saveApplication(appId, { ...toApplicationPayload(form, products.rules), client_id: clientId })
     setAppId(saved.id)
     return saved.id
   }
@@ -150,7 +195,7 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
   })
 
   const submit = () => run("submit", async () => {
-    const missing = { ...clientErrors(form), ...submitErrors(form) }
+    const missing = { ...clientErrors(form), ...submitErrors(form, products.rules, productRequired) }
     if (Object.keys(missing).length) {
       setErrors(missing)
       setBanner("შეავსეთ მონიშნული ველები რისკებში გაგზავნამდე.")
@@ -165,5 +210,6 @@ export function useApplicationWizard(applicationId?: string, personalId?: string
   return {
     form: shownForm, errors, set, step, setStep, client, lookup, resetClient, next, saveDraft, submit,
     saving, banner, loading, loadError, isEdit: Boolean(applicationId), applicationNo,
+    b6Import, importFromB6, products, productRequired,
   }
 }

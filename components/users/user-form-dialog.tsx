@@ -11,6 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { AvatarModeration } from "@/components/users/avatar-moderation"
+import { UserB6Link } from "@/components/users/user-b6-link"
 import { buildUserFormSchema, emptyUserForm } from "@/components/users/user-form-schema"
 import { BRANCH_REQUIRED_ROLES, type UserFormInput, type UserRecord } from "@/components/users/users-types"
 import { getApiErrorMessage, getApiFieldErrors } from "@/lib/axios"
@@ -26,6 +27,7 @@ type UserFormDialogProps = {
   roles: Option[]
   branches: BranchOption[]
   onAvatarRemoved?: (userId: string) => void
+  onB6LinkChanged?: (userId: string, linked: boolean) => void
 }
 
 const NO_BRANCH = "none"
@@ -95,7 +97,7 @@ function SelectField({ control, name, label, placeholder, options, emptyOption }
   )
 }
 
-export function UserFormDialog({ open, onOpenChange, mode, initialUser, onSubmit, roles, branches, onAvatarRemoved }: UserFormDialogProps) {
+export function UserFormDialog({ open, onOpenChange, mode, initialUser, onSubmit, roles, branches, onAvatarRemoved, onB6LinkChanged }: UserFormDialogProps) {
   const isCreateMode = mode === "create"
   const [submitError, setSubmitError] = useState<string>()
   const schema = useMemo(() => buildUserFormSchema(mode), [mode])
@@ -148,6 +150,7 @@ export function UserFormDialog({ open, onOpenChange, mode, initialUser, onSubmit
         </DialogHeader>
 
         {!isCreateMode && initialUser && onAvatarRemoved ? <AvatarModeration user={initialUser} onRemoved={onAvatarRemoved} /> : null}
+        {!isCreateMode && initialUser && onB6LinkChanged ? <UserB6Link key={initialUser.id} user={initialUser} onChanged={onB6LinkChanged} /> : null}
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4" autoComplete="off">

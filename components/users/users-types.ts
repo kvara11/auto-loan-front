@@ -8,6 +8,7 @@ export type UserRecord = {
   username: string
   email: string
   avatarUrl: string | null
+  b6Linked: boolean
   role: UserRole
   roleDisplayName?: string
   branchId: string
@@ -44,6 +45,7 @@ export type AdminUserResponse = {
   username: string
   email: string
   avatar_url: string | null
+  b6_linked?: boolean
   role: { id: number; name: string; display_name: string } | null
   branch: { id: number; code: string; name: string } | null
   active: boolean
@@ -58,6 +60,7 @@ export function toUserRecord(user: AdminUserResponse): UserRecord {
     username: user.username,
     email: user.email,
     avatarUrl: user.avatar_url ?? null,
+    b6Linked: Boolean(user.b6_linked),
     role: user.role?.name ?? "",
     roleDisplayName: user.role?.display_name,
     branchId: user.branch ? String(user.branch.id) : "",

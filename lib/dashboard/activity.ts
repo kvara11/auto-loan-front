@@ -14,6 +14,7 @@ const VERBS: Record<string, [string, string]> = {
   updated: ["შეცვალა", "შეცვალეთ"],
   attachment_added: ["დაამატა ფაილი", "დაამატეთ ფაილი"],
   attachment_removed: ["წაშალა ფაილი", "წაშალეთ ფაილი"],
+  b6_registered: ["დაარეგისტრირა B6-ში", "დაარეგისტრირეთ B6-ში"],
 }
 
 const DECISIONS = ["approve", "reject", "return"]

@@ -8,8 +8,11 @@ import { ClientLookupCard } from "@/components/application-wizard/client-lookup-
 import { GuarantorCard } from "@/components/application-wizard/guarantor-card"
 import { IncomeCard } from "@/components/application-wizard/income-card"
 import { LoanCard } from "@/components/application-wizard/loan-card"
+import { OfficerCommentField } from "@/components/application-wizard/officer-comment-field"
+import { ProductAttributesCard } from "@/components/application-wizard/product-attributes-card"
 import { useApplicationWizard } from "@/components/application-wizard/use-application-wizard"
 import { VehicleCard } from "@/components/application-wizard/vehicle-card"
+import { WizardSection } from "@/components/application-wizard/wizard-section"
 import { WizardStepper } from "@/components/application-wizard/wizard-stepper"
 import { WizardSummary } from "@/components/application-wizard/wizard-summary"
 import { FormNotice } from "@/components/settings/settings-section"
@@ -20,6 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 export function ApplicationWizard({ applicationId, personalId }: { applicationId?: string; personalId?: string }) {
   const wizard = useApplicationWizard(applicationId, personalId)
   const card = { form: wizard.form, errors: wizard.errors, set: wizard.set }
+  const { rules } = wizard.products
 
   if (wizard.loadError) {
     return (
@@ -54,10 +58,19 @@ export function ApplicationWizard({ applicationId, personalId }: { applicationId
           ) : (
             <>
               <IncomeCard {...card} />
-              <LoanCard {...card} />
-              <GuarantorCard {...card} />
-              <VehicleCard {...card} />
-              <AppraisalCard {...card} />
+              <LoanCard {...card} products={wizard.products} productRequired={wizard.productRequired} />
+              {rules.attributes.length ? <ProductAttributesCard {...card} attributes={rules.attributes} /> : null}
+              <GuarantorCard {...card} coBorrower={rules.co_borrower} />
+              {rules.vehicle ? (
+                <>
+                  <VehicleCard {...card} />
+                  <AppraisalCard {...card} />
+                </>
+              ) : (
+                <WizardSection title="კომენტარი">
+                  <OfficerCommentField {...card} />
+                </WizardSection>
+              )}
             </>
           )}
         </div>

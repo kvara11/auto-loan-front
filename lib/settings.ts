@@ -23,6 +23,8 @@ export type SettingsData = {
   preferences: Preferences
   // Read-only limits set by an administrator (Max LTV, %).
   limits: { max_ltv: number }
+  // Which B6 features are usable now; the UI shows nothing about B6 otherwise.
+  b6?: { ready: boolean; customer_import: boolean; application_registration: boolean }
 }
 
 export async function fetchSettings() {

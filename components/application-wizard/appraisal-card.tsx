@@ -3,6 +3,7 @@
 import { AlertCircle } from "lucide-react"
 
 import { Field, FormInput } from "@/components/application-wizard/form-field"
+import { OfficerCommentField } from "@/components/application-wizard/officer-comment-field"
 import { toNumber, type CardProps } from "@/components/application-wizard/wizard-form"
 import { WizardSection } from "@/components/application-wizard/wizard-section"
 import { Textarea } from "@/components/ui/textarea"
@@ -39,10 +40,7 @@ export function AppraisalCard(props: CardProps) {
         <Textarea id="vehicle_comment" rows={3} value={form.vehicle_comment} onChange={(event) => set("vehicle_comment", event.target.value)}
           placeholder="ზოგადი მდგომარეობა, დაზიანებები და ა.შ." />
       </Field>
-      <Field id="officer_comment" label="ოფიცრის კომენტარი" className="sm:col-span-2">
-        <Textarea id="officer_comment" rows={3} value={form.officer_comment} onChange={(event) => set("officer_comment", event.target.value)}
-          placeholder="შეიყვანეთ ოფიცრის კომენტარი..." />
-      </Field>
+      <OfficerCommentField {...props} />
     </WizardSection>
   )
 }

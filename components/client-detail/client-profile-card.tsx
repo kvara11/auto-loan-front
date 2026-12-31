@@ -21,6 +21,7 @@ export function ClientProfileCard({ client }: { client: Client }) {
         { label: "ფაქტიური მისამართი", value: client.address },
         { label: "იურიდიული მისამართი", value: client.legal_address },
         { label: "იურიდიული მისამართის გადამოწმება", value: client.legal_address ? verified : null },
+        ...(client.b6_linked ? [{ label: "B6", value: "დაკავშირებულია" }] : []),
       ]}
     />
   )

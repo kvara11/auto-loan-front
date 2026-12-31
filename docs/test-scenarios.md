@@ -174,6 +174,10 @@ Files: `components/users/*`.
 14b. **Avatar moderation.** The edit dialog shows the user's avatar; with one, "ავატარის წაშლა" → confirmation → removed, the dialog shows "ავატარი არ არის ატვირთული", the row shows initials, and unsaved edits in the form are kept.
 15. **Delete.** The delete button is commented out in `users-table.tsx`, and `handleDelete` only changes local state. Add scenarios here once delete is wired to the backend.
 
+### B6 link
+
+1. Only with `data.b6.ready`, in the edit dialog: "დაკავშირებულია" / "არ არის დაკავშირებული", a B6 login (prefilled with the username) and "დაკავშირება" / "კავშირის გაუქმება". Unknown or cancelled login, or one linked to somebody else → the backend's message. The form being edited keeps its values.
+
 ### Password reset (T-208)
 
 1. **Button.** Every row except a super-admin has a key button ("პაროლის აღდგენა" on hover); deactivated users too.
@@ -209,6 +213,7 @@ Files: `app/dashboard/audit/page.tsx`, `components/audit/*`, `lib/audit.ts`, `co
 4. **What appears.** An admin edits a user → "მომხმარებელი შეიცვალა" with only the changed fields (role and branch by name); saving without changes adds nothing. An officer edits a client's phone → "კლიენტის მონაცემები შეიცვალა" with the old and new phone. A wrong password → "წარუმატებელი შესვლა" with the typed username and the reason. A successful sign-in, logout and own profile/avatar/preferences changes do **not** appear. A password never appears.
 5. **Filters.** Search (subject name or the actor's username), action, subject type, date from/to. Changing them sends **nothing**; "ძიება" (or Enter in the search box) sends one request from page 1 (pressing it again reloads). "გასუფთავება" goes back to the defaults (empty search/selects, last week) and reloads; it's disabled while both the form and the applied filters are the defaults. Emptying both dates and searching shows the whole log. On one row at 1440 (selects, dates and buttons aligned); stacked on mobile with the two buttons side by side. Invalid values → the backend's Georgian message.
 6. **Pagination.** `TablePagination` with 25 / 50 / 100 per page.
+7. **B6 entries.** "სესხის ტიპი" is a subject type; details label "B6 ID", "B6 მომხმარებელი", "დაემატა", "შეიცვალა", "გაითიშა" (names joined with commas). This is the only screen that shows a B6 id.
 
 ## 5. Applications list, detail page and workflow
 
@@ -268,6 +273,14 @@ Files: `components/applications/applications-management.tsx`, `applications-tabl
 16h. **Who writes.** Officer (own application), branch manager (branch), risk manager (submitted and decided) see the textarea in every status; the auditor sees only the list. The type select lists "კომენტარი" plus the user's own conclusion type (officer: only on their own application); super-admin sees all types.
 16i. **Sending.** "დამატება" (or Ctrl+Enter on desktop) is disabled while empty; after sending the text clears, the type returns to "კომენტარი" and the list reloads. Over 4500 characters a `N / 5000` counter shows; the textarea stops at 5000. Comments can't be edited or deleted and don't appear in the history.
 
+### B6 card (only when `data.b6` isn't null)
+
+1. **After approval.** The card "B6" appears: "რიგშია"/"იგზავნება" → "რეგისტრირებულია" without a reload (checked every 3 s for a minute); the history gets "რეგისტრირებულია B6-ში". With the test files: badge "სატესტო" and a line that nothing goes to the real B6.
+2. **Failure.** "ვერ გაიგზავნა" + the reason; "თავიდან გაგზავნა" only with `can_send` (officer, risk manager). The application stays approved.
+3. **B6 status.** "სტატუსი B6-ში: …" with the check time, after `php artisan b6:sync`.
+4. **B6 off, draft, submitted, returned or rejected** → no card.
+5. **Type without a vehicle** → no vehicle and LTV cards; the type's own fields have their own card.
+
 ### Workflow actions (buttons come from `data.actions`)
 
 17. **Officer, own Draft or Returned.** "რედაქტირება" and "რისკებში გაგზავნა". Submitting an incomplete draft → the dialog shows the backend's 424 message (the missing fields). Confirm → "განაცხადი გაიგზავნა რისკებში." banner, badge "გაგზავნილია რისკებში", the button disappears, history gains "გაგზავნილია რისკებში".
@@ -292,6 +305,7 @@ Files: `app/dashboard/clients/**`, `components/clients/*`, `components/client-de
 7. **New application.** "ახალი განაცხადი" (officer) opens the wizard with `?personal_id=`; the client is looked up at once ("— მოიძებნა") and the fields are filled.
 8. **From an application.** On `/dashboard/applications/:id` the client's name is a link to the client page (for `clients.view`).
 9. **Mobile (375 px).** Phone, email and dates hide; name + personal ID, count and the eye stay; the client page stacks; no horizontal scroll.
+10. **B6 mark.** The client page shows "B6 — დაკავშირებულია" only when `b6_linked`; otherwise nothing about B6, and never the id.
 
 ## 6. New application wizard, step 1: client
 
@@ -303,6 +317,11 @@ Files: `components/application-wizard/*` (`client-lookup-card.tsx`, `client-deta
 2. **Automatic lookup.** Typing the 11th digit sends `GET /api/clients/personal/:pid` once; the field is read-only while it runs.
 3. **Client found.** Green "<name> — მოიძებნა" banner; all client fields, marital status, family members and the address-verified mark are filled; the summary shows the name. "კლიენტის მოხსნა" (outline, person-with-× icon; its tooltip says the client is taken off this application and the profile is not deleted) clears the client fields and unlocks the personal ID for a new lookup; nothing is sent to the backend.
 4. **Not found (404).** "კლიენტი ვერ მოიძებნა — შეავსეთ…" notice; the fields stay empty and editable; "სხვა ნომერი" resets.
+4b. **Lookup failure (not 404).** API down, 500, 401 → an error under the field, **not** the "new client" notice; "ძებნა" (or retyping) retries. "შემდეგი →" / saving without a finished lookup → "ჯერ მოძებნეთ კლიენტი პირადი ნომრით („ძებნა“).", nothing is sent.
+4c. **B6 lookup is automatic.** Only with `data.b6.customer_import` from `GET /api/settings`. After our registry answers, `POST /api/clients/b6-import` runs by itself: not found here → the client is created from B6, fields filled, a green "— მოიძებნა" banner with the backend message; found here with `b6_linked: false` → only linked, the form stays as it is; found and linked → no call. Differing fields are listed ("B6-ში განსხვავებულია: …"). What was typed into fields B6 left empty is kept and "შემდეგი" saves it with `PUT`.
+4d. **Not in B6 either.** 404 → "კლიენტი არც ჩვენს ბაზაშია და არც B6-ში — შეავსეთ…", no error and no B6 button.
+4e. **B6 error** (several, not open, unavailable, 429) → the reason, and the button "B6-დან წამოღება" / "B6-თან დაკავშირება" repeats it; manual registration still works. Flag false → nothing about B6 is shown.
+4f. **From a client page** (`?personal_id=`) the same automatic lookup runs after the settings load.
 5. **Automatic address check.** "ავტომატური გადამოწმება" is disabled with "მალე"; the manual checkbox is saved and the backend records who/when.
 
 ### "შემდეგი →"
@@ -321,6 +340,9 @@ Files: `income-card.tsx`, `income-panels.tsx`, `lease-items.tsx`, `loan-card.tsx
 10. **Income type.** დასაქმებული / მეწარმე / იჯარა switch their panels; lease rows can be added (max 20) and removed; "დამატებითი შემოსავალი" shows its fields; the debtor-registry check is "მალე". There is no currency choice anywhere: every amount is in GEL (labels say "(GEL)"; the backend rejects any other currency with 424).
 11. **Vehicle.** Makes, models, fuels and transmissions load from the vehicle-options proxy; the model select is disabled until a make is chosen and lists only that make's models; changing the make clears the model.
 12. **Display values.** Down-payment share "x.x% წილი"; LTV in the appraisal card and the summary (requested / market value); over the max LTV → red value and warning, saving is not blocked. **Max LTV is a read-only field** (the administrator's setting, default 80); after saving, the detail page and the list show the server-computed LTV (e.g. 15000 / 16000 → 93.75%) and the warning. Monthly payment is "— მალე".
+12b. **Loan type.** First field of the loan card, from `GET /api/loan-products` (active only); "არ არის არჩეული" clears it (sent as `null`). Optional, but marked required and checked on submit with `data.b6.application_registration`. Empty catalogue → disabled with "სესხის ტიპები ჯერ არ არის ჩატვირთული B6-დან."; load failure → its own hint, saving still works. Editing an application whose type was deactivated → it is still shown and can be saved.
+12c. **Fields follow the type.** The type's limits are under the select. Consumer (mock): the vehicle and appraisal cards, market value and LTV disappear, the officer comment stays, and "სესხის ტიპის დამატებითი მონაცემები" shows the type's own fields (text, number, date, yes/no, one or several choices; * = required). Business: also no co-borrower. No type → the auto loan form. Switching the type and saving clears what the new type doesn't use.
+12d. **Type's checks on submit.** A missing required own field → "სავალდებულო ველი" on it, no request. Amount, rate or payment day outside the limits → the backend's 424 on that field. A draft saves regardless.
 13. **Stepper.** Step 1 shows ✓ on step 2; "← წინა ნაბიჯი" returns to step 1 with the values kept.
 
 ### Saving
@@ -383,3 +405,4 @@ File: `app/api/stats/vehicle-options/route.ts`.
 3. **Server LTV.** Requested 15000 and market value 16000 → after saving, the detail page and the list show 93.75% with the warning "LTV (93.75%) აღემატება დაშვებულ ზღვარს (80%)."; saving and submitting are not blocked. Changing Max LTV later changes the stored limit at the next save or submit.
 4. **Management.** `management` sees dashboard, applications and clients only; the dashboard is the manager view; an application opens without any action buttons, comment form or edit button.
 5. **"მალე".** On an application: "დოკუმენტების გენერაცია" is always disabled with the badge; "კომიტეტზე გატანა" appears (disabled) only for a user who can approve; the attachments card has a disabled "Credit Info-დან წამოღება".
+6. **Loan types card (B6).** Below Max LTV, "სესხის ტიპები (B6)": state გამორთულია / არ არის კონფიგურირებული / სატესტო პასუხები / მზადაა, number of active types, last sync ("—" if never), read-only list (name, code, "არააქტიური" badge; no B6 id). "განახლება B6-დან" is disabled unless "მზადაა" or "სატესტო პასუხები"; success → the backend message + added/changed/deactivated counts and a refreshed list; 502/503 → the backend's Georgian message and the list stays; more than 6 per minute → "ძალიან ბევრი მოთხოვნაა…".

@@ -23,6 +23,8 @@ export type Client = {
   created_at?: string | null
   applications_count?: number
   last_application_at?: string | null
+  // Only on single-client responses; the B6 id itself is never exposed.
+  b6_linked?: boolean
 }
 
 export const clientName = (client: Pick<Client, "first_name" | "last_name">) => `${client.first_name} ${client.last_name}`.trim()
@@ -53,6 +55,22 @@ export async function updateClient(id: number, payload: Record<string, unknown>)
   if (!response.success || !response.data?.client) throw new Error(response.message || "კლიენტის შენახვა ვერ მოხერხდა")
 
   return { client: response.data.client, message: response.message }
+}
+
+export type B6ImportResult = {
+  client: Client
+  outcome: "created" | "linked" | "already_linked"
+  // Local fields that differ from B6 (nothing local is overwritten).
+  differences: string[]
+  message: string
+}
+
+// POST /api/clients/b6-import (clients.create): creates or links the local client. Throws the API error.
+export async function importClientFromB6(personalId: string): Promise<B6ImportResult> {
+  const response = await api.post<Omit<B6ImportResult, "message">>(`${CLIENTS_URL}/b6-import`, { personal_id: personalId })
+  if (!response.success || !response.data?.client) throw new Error(response.message || "B6-დან წამოღება ვერ მოხერხდა")
+
+  return { ...response.data, differences: response.data.differences ?? [], message: response.message }
 }
 
 // UX only: the backend enforces the permissions.

@@ -21,10 +21,13 @@ function Row({ label, value }: { label: string; value: string }) {
 // "შეჯამება" (design: sticky on the right) with the wizard's buttons.
 export function WizardSummary({ wizard }: { wizard: WizardState }) {
   const { form, step, setStep, next, saveDraft, submit, saving } = wizard
+  // LTV needs a vehicle; some loan types have none.
+  const hasVehicle = wizard.products.rules.vehicle
   const ltv = displayLtv(toNumber(form.requested_amount), toNumber(form.market_value))
   const maxLtv = toNumber(form.max_ltv) || null
   const over = ltv !== null && maxLtv !== null && ltv > maxLtv
-  const busy = saving !== null
+  // Also while the client is being looked up or imported: saving then would use a half-known client.
+  const busy = saving !== null || wizard.client.loading
   const name = [form.first_name, form.last_name].filter(Boolean).join(" ")
   const spin = (kind: typeof saving) => (saving === kind ? <Loader2 className="size-4 animate-spin" /> : null)
 
@@ -34,15 +37,15 @@ export function WizardSummary({ wizard }: { wizard: WizardState }) {
       <div className="flex flex-col gap-2.5">
         <Row label="კლიენტი" value={name || "—"} />
         <Row label="მოთხოვნილი თანხა" value={toNumber(form.requested_amount) ? formatMoney(toNumber(form.requested_amount), "GEL") : "—"} />
-        <Row label="საბაზრო ღირებულება (ავტო)" value={toNumber(form.market_value) ? formatMoney(toNumber(form.market_value), "GEL") : "—"} />
+        {hasVehicle ? <Row label="საბაზრო ღირებულება (ავტო)" value={toNumber(form.market_value) ? formatMoney(toNumber(form.market_value), "GEL") : "—"} /> : null}
       </div>
-      <div className="flex items-baseline justify-between gap-3 border-t pt-3">
+      {hasVehicle ? <div className="flex items-baseline justify-between gap-3 border-t pt-3">
         <span className="text-sm font-semibold">LTV</span>
         <span className={cn("text-right text-sm font-bold tabular-nums", over && "text-destructive")}>
           {ltv === null ? "—" : `${Math.round(ltv)}%`}
           {over ? ` — აჭარბებს ${maxLtv}% ლიმიტს` : ""}
         </span>
-      </div>
+      </div> : null}
 
       <div className="flex flex-col gap-2">
         {step === 2 ? (

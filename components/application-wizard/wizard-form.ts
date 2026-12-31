@@ -34,6 +34,9 @@ export type WizardForm = {
   additional_income: string
   additional_income_currency: string
   // Loan.
+  loan_product_id: number
+  // The chosen type's own fields by code: inputs and choices as strings ("true"/"false" for yes/no), lists for multiple choices.
+  product_attributes: Record<string, string | string[]>
   requested_amount: string
   currency: string
   loan_term_months: string
@@ -85,7 +88,7 @@ export const DEFAULT_FORM: WizardForm = {
   monthly_income: "", monthly_income_currency: "GEL", im_number: "", work_field: "", business_address: "",
   entrepreneur_income: "", entrepreneur_income_currency: "GEL", lease_income_items: [],
   additional_income_enabled: false, additional_income_type: "", additional_income: "", additional_income_currency: "GEL",
-  requested_amount: "", currency: "GEL", loan_term_months: "", annual_interest_rate: "", commission_fee: "",
+  loan_product_id: 0, product_attributes: {}, requested_amount: "", currency: "GEL", loan_term_months: "", annual_interest_rate: "", commission_fee: "",
   commission_fee_type: "percent", payment_day: "", down_payment: "", loan_purpose: "",
   has_coborrower_guarantor: false, co_borrower_name: "", co_borrower_personal_id: "", guarantor_name: "", guarantor_personal_id: "",
   car_make_id: 0, car_model_id: 0, car_year: "", engine: "", fuel_type_id: 0, transmission_id: 0, mileage_km: "",
@@ -96,6 +99,12 @@ export const DEFAULT_FORM: WizardForm = {
 export const CLIENT_FIELDS = [
   "personal_id", "first_name", "last_name", "birth_date", "phone", "email",
   "marital_status", "family_members", "address", "legal_address", "legal_address_verified",
+] as const
+
+// The fields a loan type without a vehicle doesn't use (the API's LoanProductForm clears them too).
+export const VEHICLE_FIELDS = [
+  "car_make_id", "car_model_id", "car_year", "engine", "fuel_type_id", "transmission_id", "mileage_km", "vin", "plate_number",
+  "seller_price", "customs_status", "vehicle_condition", "market_value", "comparable_count", "vehicle_comment",
 ] as const
 
 export const INCOME_FIELDS = [

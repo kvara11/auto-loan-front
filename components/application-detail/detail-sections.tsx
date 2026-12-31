@@ -50,6 +50,7 @@ export function LoanCard({ app }: { app: ApplicationRecord }) {
     <InfoCard
       title="სესხის პირობები"
       items={[
+        { label: "სესხის ტიპი", value: app.loan_product?.name },
         { label: "მოთხოვნილი თანხა", value: money(app.requested_amount, app.currency), numeric: true },
         { label: "ვადა", value: app.loan_term_months ? `${app.loan_term_months} თვე` : null, numeric: true },
         { label: "საპროცენტო განაკვეთი", value: percent(app.annual_interest_rate), numeric: true },

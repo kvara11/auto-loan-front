@@ -1,10 +1,12 @@
 "use client"
 
-import { Loader2, Search, UserCheck, UserX } from "lucide-react"
+import { Download, Link2, Loader2, Search, UserCheck, UserX } from "lucide-react"
 
+import { B6ImportNotice } from "@/components/application-wizard/b6-import-notice"
 import { Field } from "@/components/application-wizard/form-field"
 import { WizardSection } from "@/components/application-wizard/wizard-section"
 import { type WizardState } from "@/components/application-wizard/use-application-wizard"
+import { FormNotice } from "@/components/settings/settings-section"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn, PERSONAL_ID_WIDTH } from "@/lib/utils"
@@ -50,6 +52,19 @@ export function ClientLookupCard({ wizard }: { wizard: WizardState }) {
             </p>
             <p className="text-xs text-muted-foreground">მონაცემები შევსებულია ავტომატურად; ცვლილებები კლიენტის პროფილში შეინახება</p>
           </div>
+          {wizard.b6Import && client.linkable && !client.missingInB6 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 w-full sm:w-auto"
+              onClick={() => void wizard.importFromB6()}
+              disabled={client.loading || wizard.saving !== null}
+              title="კლიენტი B6-ში პირადი ნომრით მოიძებნება და დაუკავშირდება. აქაური მონაცემები არ შეიცვლება."
+            >
+              {client.loading ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
+              B6-თან დაკავშირება
+            </Button>
+          ) : null}
           {isEdit ? null : (
             // Only takes the client off this form; the client's profile stays in the registry.
             <Button
@@ -57,6 +72,7 @@ export function ClientLookupCard({ wizard }: { wizard: WizardState }) {
               variant="outline"
               className="h-10 w-full sm:w-auto"
               onClick={resetClient}
+              disabled={client.loading}
               title="კლიენტი მოიხსნება ამ განაცხადიდან და შეგიძლიათ სხვა პირადი ნომერი მოძებნოთ. კლიენტის პროფილი არ წაიშლება."
             >
               <UserX className="size-4" />
@@ -68,12 +84,25 @@ export function ClientLookupCard({ wizard }: { wizard: WizardState }) {
 
       {client.status === "new" ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-info/30 bg-info/10 p-3.5 text-sm">
-          <span>კლიენტი ვერ მოიძებნა — შეავსეთ მონაცემები ახალი კლიენტის დასარეგისტრირებლად.</span>
-          <Button type="button" variant="ghost" className="h-10" onClick={resetClient}>
-            სხვა ნომერი
-          </Button>
+          <span>
+            {client.missingInB6 ? "კლიენტი არც ჩვენს ბაზაშია და არც B6-ში" : "კლიენტი ვერ მოიძებნა"} — შეავსეთ მონაცემები ახალი კლიენტის დასარეგისტრირებლად.
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {wizard.b6Import && !client.missingInB6 ? (
+              <Button type="button" className="h-10" onClick={() => void wizard.importFromB6()} disabled={client.loading || wizard.saving !== null}>
+                {client.loading ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+                B6-დან წამოღება
+              </Button>
+            ) : null}
+            <Button type="button" variant="ghost" className="h-10" onClick={resetClient} disabled={client.loading}>
+              სხვა ნომერი
+            </Button>
+          </div>
         </div>
       ) : null}
+
+      {client.error ? <FormNotice tone="error">{client.error}</FormNotice> : null}
+      {client.imported ? <B6ImportNotice {...client.imported} /> : null}
     </WizardSection>
   )
 }

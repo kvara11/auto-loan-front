@@ -1,4 +1,5 @@
 import { toNumber, type WizardErrors, type WizardForm } from "@/components/application-wizard/wizard-form"
+import { type ProductForm } from "@/lib/loan-products"
 
 const REQUIRED = "სავალდებულო ველი"
 
@@ -15,18 +16,28 @@ export function clientErrors(form: WizardForm): WizardErrors {
   return errors
 }
 
-// Submitting to risks: mirrors ApplicationWorkflowService::REQUIRED_FOR_SUBMIT on the backend,
-// which stays the authority (its 424 errors are shown on the same fields).
-export function submitErrors(form: WizardForm): WizardErrors {
+// Submitting to risks: mirrors ApplicationWorkflowService::missingForSubmit() and the loan type's required
+// fields. The backend stays the authority (its 424 errors, limits included, are shown on the same fields).
+export function submitErrors(form: WizardForm, rules: ProductForm, productRequired: boolean): WizardErrors {
   const errors: WizardErrors = {}
-  const positive = ["requested_amount", "loan_term_months", "payment_day", "car_year", "market_value"] as const
+  const positive = [
+    "requested_amount", "loan_term_months",
+    ...(rules.payment_day ? ["payment_day"] as const : []),
+    ...(rules.vehicle ? ["car_year", "market_value"] as const : []),
+  ] as const
 
   for (const field of positive) {
     if (!((toNumber(form[field]) ?? 0) > 0)) errors[field] = REQUIRED
   }
   if (toNumber(form.annual_interest_rate) === undefined) errors.annual_interest_rate = REQUIRED
-  for (const field of ["car_make_id", "car_model_id", "fuel_type_id", "transmission_id"] as const) {
-    if (!form[field]) errors[field] = REQUIRED
+  if (rules.vehicle) {
+    for (const field of ["car_make_id", "car_model_id", "fuel_type_id", "transmission_id"] as const) {
+      if (!form[field]) errors[field] = REQUIRED
+    }
+  }
+  if (productRequired && !form.loan_product_id) errors.loan_product_id = REQUIRED
+  for (const { code, required } of rules.attributes) {
+    if (required && !form.product_attributes[code]?.length) errors[`product_attributes.${code}`] = REQUIRED
   }
 
   return errors

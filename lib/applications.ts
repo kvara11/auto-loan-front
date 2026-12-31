@@ -2,6 +2,7 @@ import {
   type ApplicationAction,
   type ApplicationDetails,
   type ApplicationRecord,
+  type B6Registration,
   type HistoryEntry,
 } from "@/components/applications/applications-types"
 import { isAttentionKey } from "@/lib/application-attention"
@@ -94,8 +95,16 @@ export async function saveApplication(id: number | null, payload: Record<string,
   return response.data.application
 }
 
+// "Send to B6 again" (POST …/b6-registration): queued on the backend; 409 when there is nothing to send.
+export async function sendToB6(id: string | number): Promise<B6Registration> {
+  const response = await api.post<{ b6?: B6Registration }>(`${APPLICATIONS_URL}/${id}/b6-registration`)
+  if (!response.success || !response.data?.b6) throw new Error(response.message || "B6-ში გაგზავნა ვერ მოხერხდა")
+
+  return response.data.b6
+}
+
 function toDetails(data: ApplicationDetails): ApplicationDetails {
-  return { application: data.application, actions: data.actions ?? [], can_edit: Boolean(data.can_edit) }
+  return { application: data.application, actions: data.actions ?? [], can_edit: Boolean(data.can_edit), b6: data.b6 ?? null }
 }
 
 // Display only (the backend doesn't compute LTV yet, T-404): requested amount / market value × 100.

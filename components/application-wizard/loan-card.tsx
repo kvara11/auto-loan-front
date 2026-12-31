@@ -1,6 +1,8 @@
 "use client"
 
 import { Field, FormInput, FormSelect } from "@/components/application-wizard/form-field"
+import { LoanProductField } from "@/components/application-wizard/loan-product-field"
+import { type LoanProductsState } from "@/components/application-wizard/use-loan-products"
 import { toNumber, type CardProps } from "@/components/application-wizard/wizard-form"
 import { FEE_TYPE_OPTIONS } from "@/components/application-wizard/wizard-options"
 import { WizardSection } from "@/components/application-wizard/wizard-section"
@@ -13,11 +15,15 @@ function downPaymentShare(props: CardProps) {
   return down > 0 && price > 0 ? (down / price) * 100 : null
 }
 
-export function LoanCard(props: CardProps) {
+type LoanCardProps = CardProps & { products: LoanProductsState; productRequired: boolean }
+
+export function LoanCard({ products, productRequired, ...props }: LoanCardProps) {
+  const { rules } = products
   const share = downPaymentShare(props)
 
   return (
     <WizardSection title="სესხის პირობები" description="მოთხოვნილი კრედიტის პარამეტრები.">
+      <LoanProductField {...props} products={products} required={productRequired} />
       <FormInput {...props} name="requested_amount" label="მოთხოვნილი თანხა (GEL)" number="decimal" placeholder="0.00" required />
       <FormInput {...props} name="loan_term_months" label="ვადა (თვე)" number="integer" required />
       <FormInput {...props} name="annual_interest_rate" label="წლიური განაკვეთი %" number="decimal" required />
@@ -30,12 +36,12 @@ export function LoanCard(props: CardProps) {
         <FormInput {...props} name="commission_fee" label="საკომისიო" number="decimal" />
         <FormSelect {...props} name="commission_fee_type" label="ტიპი" options={FEE_TYPE_OPTIONS} />
       </div>
-      <FormInput {...props} name="payment_day" label="გადახდის დღე" number="integer" placeholder="1–31" required />
+      {rules.payment_day ? <FormInput {...props} name="payment_day" label="გადახდის დღე" number="integer" placeholder="1–31" required /> : null}
       <div className="flex flex-col gap-1">
         <FormInput {...props} name="down_payment" label="თანამონაწილეობა (GEL)" number="decimal" placeholder="0.00" />
         {share !== null ? <span className="text-xs text-muted-foreground tabular-nums">{share.toFixed(1)}% წილი</span> : null}
       </div>
-      <FormInput {...props} name="loan_purpose" label="სესხის მიზნობრიობა" placeholder="მაგ: ავტომობილის შეძენა" />
+      {rules.purpose ? <FormInput {...props} name="loan_purpose" label="სესხის მიზნობრიობა" placeholder={rules.vehicle ? "მაგ: ავტომობილის შეძენა" : undefined} /> : null}
     </WizardSection>
   )
 }

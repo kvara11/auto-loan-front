@@ -1,3 +1,5 @@
+import { type LoanProduct } from "@/lib/loan-products"
+
 export type ApplicationRecord = {
   id: number
   application_no: string | null
@@ -18,6 +20,11 @@ export type ApplicationRecord = {
   payment_day: number
   loan_purpose: string | null
   down_payment: string | number
+  // Loan type (optional); it stays on the application after being deactivated.
+  loan_product_id?: number | null
+  loan_product?: LoanProduct | null
+  // The loan type's own fields: attribute code → value.
+  product_attributes?: Record<string, string | number | boolean | string[]> | null
   officer_comment: string | null
   car_make_id: number
   car_make: string | null
@@ -85,6 +92,21 @@ export type ApplicationDetails = {
   actions: ApplicationAction[]
   // The officer may still edit it (own application, Draft or Returned).
   can_edit: boolean
+  // null: B6 has nothing to do with this application (not approved, or the integration is off).
+  b6: B6Registration | null
+}
+
+// Where sending an approved application to B6 stands. The B6 id itself is never exposed.
+export type B6Registration = {
+  state: "not_sent" | "queued" | "sending" | "registered" | "failed"
+  error: string | null
+  // The application's own state inside B6, read periodically.
+  remote_state: string | null
+  remote_state_label: string | null
+  remote_checked_at: string | null
+  // The API's JSON test files answered, not B6.
+  is_test: boolean
+  can_send: boolean
 }
 
 export type ApplicationIncome = {

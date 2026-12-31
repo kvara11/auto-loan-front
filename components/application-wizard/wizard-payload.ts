@@ -4,8 +4,10 @@ import {
   DEFAULT_FORM,
   INCOME_FIELDS,
   toNumber,
+  VEHICLE_FIELDS,
   type WizardForm,
 } from "@/components/application-wizard/wizard-form"
+import { type ProductForm } from "@/lib/loan-products"
 
 const NUMBER_FIELDS = [
   "requested_amount", "loan_term_months", "annual_interest_rate", "commission_fee", "payment_day", "down_payment",
@@ -37,8 +39,8 @@ export function toClientPayload(form: WizardForm) {
 }
 
 // POST/PUT /api/applications body: loan + vehicle fields, and incomes as the `income` snapshot.
-// Empty values are sent as null so an edit can clear a field.
-export function toApplicationPayload(form: WizardForm) {
+// Empty values are sent as null so an edit can clear a field; so are the fields the loan type (`rules`) doesn't use.
+export function toApplicationPayload(form: WizardForm, rules: ProductForm) {
   const payload: Record<string, unknown> = {}
   // max_ltv is the administrator's setting; the server computes ltv and max_ltv (T-404).
   const skip = new Set<string>([...CLIENT_FIELDS, ...INCOME_FIELDS, "income_source_type", "lease_income_items", "max_ltv"])
@@ -48,7 +50,7 @@ export function toApplicationPayload(form: WizardForm) {
     payload[key] = typeof value === "string" ? blankToNull(value) : value
   }
   for (const field of NUMBER_FIELDS) payload[field] = toNumber(form[field]) ?? null
-  for (const field of ["car_make_id", "car_model_id", "fuel_type_id", "transmission_id"] as const) payload[field] = form[field] || null
+  for (const field of ["loan_product_id", "car_make_id", "car_model_id", "fuel_type_id", "transmission_id"] as const) payload[field] = form[field] || null
 
   const income: Record<string, unknown> = { source_type: form.income_source_type || null }
   for (const field of INCOME_FIELDS) {
@@ -58,7 +60,26 @@ export function toApplicationPayload(form: WizardForm) {
   income.lease_items = form.lease_income_items.map((item) => ({ ...item, amount: toNumber(item.amount) ?? null }))
   payload.income = income
 
+  payload.product_attributes = attributesPayload(form, rules)
+  if (!rules.vehicle) for (const field of VEHICLE_FIELDS) payload[field] = null
+  if (!rules.co_borrower) payload.co_borrower_name = payload.co_borrower_personal_id = null
+  if (!rules.purpose) payload.loan_purpose = null
+  if (!rules.payment_day) payload.payment_day = null
+
   return payload
+}
+
+// Only the chosen type's fields, in the types the backend validates.
+function attributesPayload(form: WizardForm, rules: ProductForm) {
+  return Object.fromEntries(rules.attributes.map(({ code, type, values }) => {
+    const value = form.product_attributes[code] ?? ""
+    if (Array.isArray(value)) return [code, value]
+    if (value.trim() === "") return [code, null]
+    if (values.length) return [code, value]
+    if (type === "boolean") return [code, value === "true"]
+    if (type === "number" || type === "integer") return [code, toNumber(value) ?? null]
+    return [code, value.trim()]
+  }))
 }
 
 const text = (value: unknown) => (value === null || value === undefined ? "" : String(value))
@@ -98,6 +119,10 @@ export function fromApplication(app: ApplicationRecord): WizardForm {
   // A rate of 0 is a real value, unlike the other zeros.
   form.annual_interest_rate = text(app.annual_interest_rate === null ? "" : Number(app.annual_interest_rate))
   form.has_coborrower_guarantor = ["1", "true"].includes(String(app.has_coborrower_guarantor))
+  form.loan_product_id = app.loan_product_id ?? app.loan_product?.id ?? 0
+  form.product_attributes = Object.fromEntries(
+    Object.entries(app.product_attributes ?? {}).map(([code, value]) => [code, Array.isArray(value) ? value : text(value)]),
+  )
   form.car_make_id = app.car_make_id ?? 0
   form.car_model_id = app.car_model_id ?? 0
   form.fuel_type_id = app.fuel_type_id ?? 0
